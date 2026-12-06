@@ -64,3 +64,28 @@ These are three targets, ten seeds and one machine, with no model in the loop. T
 state labels can make the search far more efficient on targets like these. They do not
 establish a general bug-finding advantage, and they carry no safety claim for any run
 without findings.
+
+## Finite UI conformance
+
+Run from the repository root.
+
+```sh
+python3 -m benchmarks.finite_conformance > finite-ui-results.json
+```
+
+The benchmark compares the existing frontier and a deterministic offline suite
+on two bundled UI fixtures. The suite is planned from a complete transition
+specification. It appends shortest walks to uncovered transitions and starts
+each case at the same reset state. Partition refinement merges concrete states
+when every continuation preserves the observable screen. A separate pairwise
+check verifies the partition, and every fixture state and control is compared
+with a golden table.
+
+All four arms use EvoFuzz's evaluator and the default per-case action limit.
+The frontier runs with either concrete or checked labels. The offline suite
+also runs against both models. All arms count distinct reachable pairs of a
+checked state class and control. The JSON reports coverage at fixed evaluation
+and action counts and the work to complete coverage. Every applied action
+counts, including repeated setup and steps that leave the screen unchanged.
+Completion describes the declared UI model. The comparison assumes deterministic
+steps, a reliable reset and a complete finite specification.

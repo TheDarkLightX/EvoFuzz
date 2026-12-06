@@ -128,6 +128,12 @@ The same attempt share without labels found the first two in 0/10 and 1/10 runs.
 the harness's claim: they steer search and never decide a failure. `closed_depth` describes
 exploration of reported labels, not safety.
 
+## Audit observed model coverage
+
+For offline coverage from a completed run, use
+[`evofuzz conformance`](docs/CONFORMANCE.md) with a finite state model and
+per-step readouts. The report counts both concrete and observable transitions.
+
 ## Connect an agent or LLM
 
 Create a request:
