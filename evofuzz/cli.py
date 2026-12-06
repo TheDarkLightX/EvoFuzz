@@ -8,6 +8,7 @@ import sys
 
 from . import __version__, protocol as p
 from .config import load
+from .conformance import audit, model
 from .engine import Evaluator, confirm, replay_receipts, request, run, shrink
 
 
@@ -81,6 +82,9 @@ def parser():
     result = argparse.ArgumentParser(description="LLM-steerable evolutionary fuzzing with replayable counterexamples.")
     result.add_argument("--version", action="version", version="evofuzz " + __version__)
     sub = result.add_subparsers(dest="command", required=True)
+    conformance = sub.add_parser("conformance", help="Audit a completed run against a finite model")
+    conformance.add_argument("model", type=Path, help="User-owned evofuzz/conformance-model/1 JSON file")
+    conformance.add_argument("--run", type=Path, required=True, help="Completed run directory")
     for name in ("run", "prompt", "replay", "minimize", "mutation-test"):
         item = sub.add_parser(name)
         item.add_argument("target", type=Path, help="User-owned evofuzz/target/1 JSON file")
@@ -105,6 +109,10 @@ def parser():
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
+        if args.command == "conformance":
+            report = audit(model(p.read(args.model)), args.run)
+            print(json.dumps(report, indent=2, sort_keys=True))
+            return {"complete": 0, "partial": 1, "mismatch": 1, "inconclusive": 2}[report["status"]]
         config = load(args.target)
         if args.command == "run":
             result = run(config, args.out, args.seed, args.budget,
