@@ -10,6 +10,7 @@ from . import __version__, protocol as p
 from .config import load
 from .conformance import audit, model
 from .engine import Evaluator, confirm, replay_receipts, request, run, shrink
+from .invariants import summarize
 
 
 def replay(config, directory, name="finding-0001.json", minimize=False):
@@ -85,6 +86,10 @@ def parser():
     conformance = sub.add_parser("conformance", help="Audit a completed run against a finite model")
     conformance.add_argument("model", type=Path, help="User-owned evofuzz/conformance-model/1 JSON file")
     conformance.add_argument("--run", type=Path, required=True, help="Completed run directory")
+    evidence = sub.add_parser("invariant-report", help="Summarize recorded invariant checks")
+    evidence.add_argument("roster", type=Path, help="User-owned evofuzz/invariant-roster/1 JSON file")
+    evidence.add_argument("--run", type=Path, required=True, help="Completed run directory")
+    evidence.add_argument("--by-proposal", action="store_true", help="Attribute directly executed proposal cases")
     for name in ("run", "prompt", "replay", "minimize", "mutation-test"):
         item = sub.add_parser(name)
         item.add_argument("target", type=Path, help="User-owned evofuzz/target/1 JSON file")
@@ -113,6 +118,10 @@ def main(argv=None):
             report = audit(model(p.read(args.model)), args.run)
             print(json.dumps(report, indent=2, sort_keys=True))
             return {"complete": 0, "partial": 1, "mismatch": 1, "inconclusive": 2}[report["status"]]
+        if args.command == "invariant-report":
+            report = summarize(p.read(args.roster), args.run, args.by_proposal)
+            print(json.dumps(report, indent=2, sort_keys=True))
+            return 0
         config = load(args.target)
         if args.command == "run":
             result = run(config, args.out, args.seed, args.budget,

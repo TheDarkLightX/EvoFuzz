@@ -134,6 +134,10 @@ For offline coverage from a completed run, use
 [`evofuzz conformance`](docs/CONFORMANCE.md) with a finite state model and
 per-step readouts. The report counts both concrete and observable transitions.
 
+[`evofuzz invariant-report`](docs/INVARIANT-REPORT.md) summarizes which
+properties were eligible and checked, with optional attribution to recorded
+proposals.
+
 ## Connect an agent or LLM
 
 Create a request:
