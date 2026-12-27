@@ -8,7 +8,7 @@ import sys
 
 from . import __version__, protocol as p
 from .config import load
-from .conformance import audit, model
+from .conformance import audit, audit_queue, model
 from .engine import Evaluator, confirm, replay_receipts, request, run, shrink
 from .invariants import summarize
 
@@ -86,6 +86,8 @@ def parser():
     conformance = sub.add_parser("conformance", help="Audit a completed run against a finite model")
     conformance.add_argument("model", type=Path, help="User-owned evofuzz/conformance-model/1 JSON file")
     conformance.add_argument("--run", type=Path, required=True, help="Completed run directory")
+    conformance.add_argument("--queue-replay", action="store_true",
+                             help="Use the bundled queue model's string rows for offline replay")
     evidence = sub.add_parser("invariant-report", help="Summarize recorded invariant checks")
     evidence.add_argument("roster", type=Path, help="User-owned evofuzz/invariant-roster/1 JSON file")
     evidence.add_argument("--run", type=Path, required=True, help="Completed run directory")
@@ -115,7 +117,9 @@ def main(argv=None):
     args = parser().parse_args(argv)
     try:
         if args.command == "conformance":
-            report = audit(model(p.read(args.model)), args.run)
+            value = p.read(args.model)
+            report = (audit_queue(value, args.run) if args.queue_replay
+                      else audit(model(value), args.run))
             print(json.dumps(report, indent=2, sort_keys=True))
             return {"complete": 0, "partial": 1, "mismatch": 1, "inconclusive": 2}[report["status"]]
         if args.command == "invariant-report":

@@ -15,6 +15,22 @@ report. The run can come from an earlier EvoFuzz version if it contains the
 required observations. Campaign results and target outcomes remain the source
 of the recorded verdicts.
 
+## Replay the queue example
+
+Use the compiled rows when checking a completed archive for the bundled
+[queue model](../examples/queue-conformance-model.json).
+
+```sh
+evofuzz conformance examples/queue-conformance-model.json --run runs/queue --queue-replay
+```
+
+Each case starts with an empty queue. The concrete state distinguishes normal
+and priority items even though both display `queued`. A later `serve` step
+reports which item was served. The shortcut uses concrete state, action and
+readout. It applies only to the exact bundled model. Edited models use the
+ordinary comparison. This option reads only the completed archive and uses
+the standard report format.
+
 ## Write a model
 
 ```json
