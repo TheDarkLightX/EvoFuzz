@@ -1,0 +1,57 @@
+{
+  "schema": "evofuzz/conformance-model/1",
+  "initial": "empty",
+  "actions": [
+    "queue",
+    "prioritize",
+    "serve",
+    "wait"
+  ],
+  "states": {
+    "empty": {
+      "readout": "free",
+      "next": [
+        "normal",
+        "priority",
+        "empty",
+        "empty"
+      ]
+    },
+    "normal": {
+      "readout": "queued",
+      "next": [
+        "normal",
+        "priority",
+        "served-normal",
+        "normal"
+      ]
+    },
+    "priority": {
+      "readout": "queued",
+      "next": [
+        "priority",
+        "priority",
+        "served-priority",
+        "priority"
+      ]
+    },
+    "served-normal": {
+      "readout": "served normal",
+      "next": [
+        "normal",
+        "priority",
+        "empty",
+        "served-normal"
+      ]
+    },
+    "served-priority": {
+      "readout": "served priority",
+      "next": [
+        "normal",
+        "priority",
+        "empty",
+        "served-priority"
+      ]
+    }
+  }
+}

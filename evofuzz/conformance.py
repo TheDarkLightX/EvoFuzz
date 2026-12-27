@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import deque
 from dataclasses import dataclass
 from hashlib import sha256
+import json
 from pathlib import Path
 
 from . import protocol as p
@@ -100,7 +101,7 @@ def model(value):
                  {s: row for s, row in transitions.items() if s in reachable}, p.digest(value))
 
 
-def _observe_case(spec, case):
+def _observe_case(spec, case, queue_rows=None):
     actions, outcome = case["actions"], case["result"]
     if outcome["outcome"] != "pass":
         return "nonpassing", ()
@@ -121,22 +122,52 @@ def _observe_case(spec, case):
     source = spec.initial
     observed = []
     for action, target, readout in zip(actions, states, readouts):
-        index = spec.actions.get(p.canonical(action))
-        if (index is None or spec.transitions[source][index] != target
-                or spec.readouts[target] != p.canonical(readout)):
-            return "mismatch", ()
+        if queue_rows is None:
+            index = spec.actions.get(p.canonical(action))
+            if (index is None or spec.transitions[source][index] != target
+                    or spec.readouts[target] != p.canonical(readout)):
+                return "mismatch", ()
+        else:
+            row = queue_rows[source].get(action) if type(action) is str else None
+            if row is None or row[1] != target or type(readout) is not str or row[2] != readout:
+                return "mismatch", ()
+            index = row[0]
         observed.append((source, index))
         source = target
     return "checked", observed
 
 
+# Pin the bundled queue example so this path is used only for its validated model.
+# Changes to the example must also update this guard and the cold comparison test.
+_QUEUE_MODEL_ID = "10be1af74097c2cff059a371d0dbd4ba6156aa5d163808473e453b9e7b92008a"
+
+
+def audit_queue(value, directory):
+    """Replay archives for the bundled queue using its concrete string rows."""
+    spec = model(value)
+    if spec.digest != _QUEUE_MODEL_ID:
+        return audit(spec, directory)
+    actions = {index: json.loads(action) for action, index in spec.actions.items()}
+    readouts = {state: json.loads(readout) for state, readout in spec.readouts.items()}
+    queue_rows = {
+        source: {actions[index]: (index, target, readouts[target])
+                 for index, target in enumerate(targets)}
+        for source, targets in spec.transitions.items()
+    }
+    return _audit(spec, directory, queue_rows)
+
+
 def audit(spec, directory):
+    return _audit(spec, directory, None)
+
+
+def _audit(spec, directory, queue_rows):
     directory = Path(directory)
     summary = run_archive.summary(directory)
     counts = dict.fromkeys(("checked", "empty", "missing", "mismatch", "nonpassing"), 0)
     covered, digest = set(), sha256()
     for case in run_archive.case_records(directory, summary["unique_cases"], digest):
-        status, rows = _observe_case(spec, case)
+        status, rows = _observe_case(spec, case, queue_rows)
         covered.update(rows)
         counts[status] += 1
 
